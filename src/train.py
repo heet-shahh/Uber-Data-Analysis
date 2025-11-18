@@ -1,3 +1,4 @@
+import os
 import argparse
 import time
 import pandas as pd
@@ -61,6 +62,8 @@ def run_experiments(data_path):
     ]
 
     # 4. Setup MLflow
+    mlflow_uri = os.environ.get('MLFLOW_TRACKING_URI', 'http://mlflow:5000')
+    mlflow.set_tracking_uri(mlflow_uri)
     mlflow.set_experiment("Uber_Price_Prediction_Benchmarking")
 
     best_model = None

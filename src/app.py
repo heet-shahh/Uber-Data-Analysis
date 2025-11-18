@@ -1,9 +1,13 @@
+import os
 import mlflow
 import pandas as pd
 from fastapi import FastAPI
 from pydantic import BaseModel
 
 app = FastAPI()
+
+mlflow_tracking_uri = os.environ.get('MLFLOW_TRACKING_URI', 'http://mlflow:5000')
+mlflow.set_tracking_uri(mlflow_tracking_uri)
 
 MODEL_NAME = "UberPricePredictor"
 MODEL_STAGE = "Production"

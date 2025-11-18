@@ -1,0 +1,98 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: mlflow
+      POSTGRES_PASSWORD: mlflowpass
+      POSTGRES_DB: mlflow_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - mlflow-net
+
+  minio:
+    image: minio/minio:latest
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - mlflow-net
+    entrypoint: sh -c "
+      mkdir -p /data/mlflow &&
+      /usr/bin/minio server /data --console-address ':9001'"
+
+  mlflow:
+    build:
+      context: .
+      dockerfile: mlflow-server/Dockerfile
+    environment:
+      # MLflow server configuration
+      BACKEND_STORE_URI: postgresql://mlflow:mlflowpass@postgres:5432/mlflow_db
+      DEFAULT_ARTIFACT_ROOT: s3://mlflow
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+
+      MLFLOW_SERVER_ALLOWED_HOSTS: "mlflow,mlflow:5000,localhost,127.0.0.1"
+      MLFLOW_ALLOW_INSECURE_NETWORK: true
+      MLFLOW_ENABLE_PROXY_FIX: "true"
+      MLFLOW_HOST: 0.0.0.0
+    ports:
+      - "5000:5000"
+    depends_on:
+      - postgres
+      - minio
+    networks:
+      - mlflow-net
+    volumes:
+      - mlflow_server_logs:/mlflow
+
+  trainer:
+    build:
+      context: .
+      dockerfile: Dockerfile.trainer
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      # Add dataset location or config here
+    depends_on:
+      - mlflow
+      - minio
+    networks:
+      - mlflow-net
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mlflow
+      - minio
+    networks:
+      - mlflow-net
+
+volumes:
+  minio_data:
+  pgdata:
+  mlflow_server_logs:
+
+networks:
+  mlflow-net:
+    driver: bridge

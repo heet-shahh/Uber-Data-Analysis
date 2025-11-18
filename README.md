@@ -43,11 +43,36 @@ Regression plots for Random Forest and XGBoost predictions:
 
 This project encompasses a comprehensive journey through the data analysis process. From data preparation to visualization and predictive analysis, it offers detailed explanations, code snippets, and visualizations to illuminate the results. Through exploring Uber's dataset, we've gained valuable insights into the factors influencing ride prices, ultimately developing an accurate pricing model.
 
+# Quick start (local, production-like)
 
-mkdir -p data src models
-touch requirements.txt
-touch Dockerfile
-touch src/__init__.py
-touch src/data_loader.py
-touch src/preprocessing.py
-touch src/train.py
+
+1. Copy env file
+cp .env.example .env
+
+
+2. Build and start services
+docker compose up --build
+
+
+3. (Optional) Run the trainer
+docker compose run --rm trainer
+
+
+4. Check MLflow UI
+http://localhost:5000
+
+
+5. Check MinIO console
+http://localhost:9001 (credentials: minioadmin/minioadmin)
+
+
+6. Check API
+http://localhost:8000/health
+POST http://localhost:8000/predict with JSON {"x1":0.1, "x2":0.2}
+
+
+Notes:
+- Use Postgres instead of SQLite for production metadata
+- Use real S3 (AWS) in production, configure credentials and policies
+- Replace example trainer with your real training code, make it read data from S3 or DB
+- CI should build trainer and API images and push to your registry
