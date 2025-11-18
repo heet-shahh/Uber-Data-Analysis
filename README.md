@@ -42,3 +42,12 @@ Regression plots for Random Forest and XGBoost predictions:
 ## Conclusion
 
 This project encompasses a comprehensive journey through the data analysis process. From data preparation to visualization and predictive analysis, it offers detailed explanations, code snippets, and visualizations to illuminate the results. Through exploring Uber's dataset, we've gained valuable insights into the factors influencing ride prices, ultimately developing an accurate pricing model.
+
+
+mkdir -p data src models
+touch requirements.txt
+touch Dockerfile
+touch src/__init__.py
+touch src/data_loader.py
+touch src/preprocessing.py
+touch src/train.py
